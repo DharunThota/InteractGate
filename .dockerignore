@@ -1,0 +1,18 @@
+# Ignore common files
+.git
+.gitignore
+README.md
+.env
+*.md
+
+# Ignore build artifacts
+*.exe
+*.test
+*.out
+
+# Ignore IDE files
+.vscode
+.idea
+*.swp
+*.swo
+*~

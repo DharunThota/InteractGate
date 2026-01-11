@@ -1,0 +1,518 @@
+{
+  "info": {
+    "name": "Interactsh Wrapper Service",
+    "description": "Complete API collection for Interactsh Wrapper Service with smart filtering and export features",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:8081",
+      "type": "string"
+    },
+    {
+      "key": "interactsh_url",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "session_id",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/health",
+          "host": ["{{base_url}}"],
+          "path": ["health"]
+        },
+        "description": "Check service health and active sessions"
+      },
+      "response": []
+    },
+    {
+      "name": "Root - Service Info",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/",
+          "host": ["{{base_url}}"],
+          "path": [""]
+        },
+        "description": "Get service information and available endpoints"
+      },
+      "response": []
+    },
+    {
+      "name": "Get New URL",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "var jsonData = pm.response.json();",
+              "pm.collectionVariables.set(\"interactsh_url\", jsonData.url);",
+              "pm.collectionVariables.set(\"session_id\", jsonData.session_id);",
+              "console.log(\"Interactsh URL: \" + jsonData.url);",
+              "console.log(\"Session ID: \" + jsonData.session_id);",
+              "",
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Response has URL\", function () {",
+              "    pm.expect(jsonData).to.have.property('url');",
+              "    pm.expect(jsonData.url).to.not.be.empty;",
+              "});",
+              "",
+              "pm.test(\"Response has session_id\", function () {",
+              "    pm.expect(jsonData).to.have.property('session_id');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/getURL",
+          "host": ["{{base_url}}"],
+          "path": ["api", "getURL"]
+        },
+        "description": "Generate a new Interactsh URL for testing. Saves URL and session_id to collection variables."
+      },
+      "response": []
+    },
+    {
+      "name": "Get All Interactions",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test(\"Status code is 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "var jsonData = pm.response.json();",
+              "pm.test(\"Response has interactions array\", function () {",
+              "    pm.expect(jsonData).to.have.property('interactions');",
+              "    pm.expect(jsonData.interactions).to.be.an('array');",
+              "});",
+              "",
+              "console.log(\"Total interactions: \" + jsonData.count);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"url\": \"{{interactsh_url}}\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/getInteractions",
+          "host": ["{{base_url}}"],
+          "path": ["api", "getInteractions"]
+        },
+        "description": "Get all interactions for the generated URL (no filters)"
+      },
+      "response": []
+    },
+    {
+      "name": "Get Interactions - Timestamp Filter",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "// Set timestamps for 1 hour ago to now",
+              "var now = Math.floor(Date.now() / 1000);",
+              "var oneHourAgo = now - 3600;",
+              "pm.collectionVariables.set(\"start_time\", oneHourAgo);",
+              "pm.collectionVariables.set(\"end_time\", now);"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"url\": \"{{interactsh_url}}\",\n  \"start_time\": {{start_time}},\n  \"end_time\": {{end_time}}\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/getInteractions",
+          "host": ["{{base_url}}"],
+          "path": ["api", "getInteractions"]
+        },
+        "description": "Get interactions filtered by timestamp (last 1 hour)"
+      },
+      "response": []
+    },
+    {
+      "name": "Smart Filter - HTTP Only",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"url\": \"{{interactsh_url}}\",\n  \"filters\": {\n    \"protocols\": [\"http\"]\n  }\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/getInteractions",
+          "host": ["{{base_url}}"],
+          "path": ["api", "getInteractions"]
+        },
+        "description": "Filter interactions to show only HTTP protocol"
+      },
+      "response": []
+    },
+    {
+      "name": "Smart Filter - DNS Only",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"url\": \"{{interactsh_url}}\",\n  \"filters\": {\n    \"protocols\": [\"dns\"]\n  }\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/getInteractions",
+          "host": ["{{base_url}}"],
+          "path": ["api", "getInteractions"]
+        },
+        "description": "Filter interactions to show only DNS protocol"
+      },
+      "response": []
+    },
+    {
+      "name": "Smart Filter - Multiple Protocols",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"url\": \"{{interactsh_url}}\",\n  \"filters\": {\n    \"protocols\": [\"http\", \"dns\", \"smtp\"]\n  }\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/getInteractions",
+          "host": ["{{base_url}}"],
+          "path": ["api", "getInteractions"]
+        },
+        "description": "Filter interactions for HTTP, DNS, and SMTP protocols"
+      },
+      "response": []
+    },
+    {
+      "name": "Smart Filter - Unique IPs Only",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"url\": \"{{interactsh_url}}\",\n  \"filters\": {\n    \"unique_only\": true\n  }\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/getInteractions",
+          "host": ["{{base_url}}"],
+          "path": ["api", "getInteractions"]
+        },
+        "description": "Deduplicate interactions by source IP - show only unique IPs"
+      },
+      "response": []
+    },
+    {
+      "name": "Smart Filter - Exclude Private IPs",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"url\": \"{{interactsh_url}}\",\n  \"filters\": {\n    \"exclude_ips\": [\n      \"10.0.0.0/8\",\n      \"172.16.0.0/12\",\n      \"192.168.0.0/16\",\n      \"127.0.0.1\"\n    ]\n  }\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/getInteractions",
+          "host": ["{{base_url}}"],
+          "path": ["api", "getInteractions"]
+        },
+        "description": "Exclude interactions from private IP ranges (RFC 1918)"
+      },
+      "response": []
+    },
+    {
+      "name": "Smart Filter - Exclude Specific IPs",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"url\": \"{{interactsh_url}}\",\n  \"filters\": {\n    \"exclude_ips\": [\n      \"8.8.8.8\",\n      \"1.1.1.1\"\n    ]\n  }\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/getInteractions",
+          "host": ["{{base_url}}"],
+          "path": ["api", "getInteractions"]
+        },
+        "description": "Exclude specific IP addresses (e.g., DNS servers)"
+      },
+      "response": []
+    },
+    {
+      "name": "Smart Filter - Minimum Delay",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"url\": \"{{interactsh_url}}\",\n  \"filters\": {\n    \"min_delay\": 5\n  }\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/getInteractions",
+          "host": ["{{base_url}}"],
+          "path": ["api", "getInteractions"]
+        },
+        "description": "Show only interactions with minimum 5 second delay from URL creation (useful for detecting blind/async vulnerabilities)"
+      },
+      "response": []
+    },
+    {
+      "name": "Smart Filter - Combined Filters",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"url\": \"{{interactsh_url}}\",\n  \"filters\": {\n    \"protocols\": [\"http\"],\n    \"unique_only\": true,\n    \"exclude_ips\": [\"10.0.0.0/8\", \"192.168.0.0/16\"],\n    \"min_delay\": 3\n  }\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/getInteractions",
+          "host": ["{{base_url}}"],
+          "path": ["api", "getInteractions"]
+        },
+        "description": "Real-world SSRF testing: HTTP only, unique IPs, exclude internal networks, minimum delay"
+      },
+      "response": []
+    },
+    {
+      "name": "Export - JSON Format",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/export?url={{interactsh_url}}&format=json",
+          "host": ["{{base_url}}"],
+          "path": ["api", "export"],
+          "query": [
+            {
+              "key": "url",
+              "value": "{{interactsh_url}}"
+            },
+            {
+              "key": "format",
+              "value": "json"
+            }
+          ]
+        },
+        "description": "Export all interactions as JSON"
+      },
+      "response": []
+    },
+    {
+      "name": "Export - HAR Format",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/export?url={{interactsh_url}}&format=har",
+          "host": ["{{base_url}}"],
+          "path": ["api", "export"],
+          "query": [
+            {
+              "key": "url",
+              "value": "{{interactsh_url}}"
+            },
+            {
+              "key": "format",
+              "value": "har"
+            }
+          ]
+        },
+        "description": "Export HTTP interactions as HAR file (import into browser DevTools or Burp)"
+      },
+      "response": []
+    },
+    {
+      "name": "Export - Curl Commands",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/export?url={{interactsh_url}}&format=curl",
+          "host": ["{{base_url}}"],
+          "path": ["api", "export"],
+          "query": [
+            {
+              "key": "url",
+              "value": "{{interactsh_url}}"
+            },
+            {
+              "key": "format",
+              "value": "curl"
+            }
+          ]
+        },
+        "description": "Export as executable curl commands to replay interactions"
+      },
+      "response": []
+    },
+    {
+      "name": "Error - Missing URL",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/getInteractions",
+          "host": ["{{base_url}}"],
+          "path": ["api", "getInteractions"]
+        },
+        "description": "Test error handling - missing URL parameter"
+      },
+      "response": []
+    },
+    {
+      "name": "Error - Invalid URL",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"url\": \"invalid-url.example.com\"\n}"
+        },
+        "url": {
+          "raw": "{{base_url}}/api/getInteractions",
+          "host": ["{{base_url}}"],
+          "path": ["api", "getInteractions"]
+        },
+        "description": "Test error handling - URL not found in sessions"
+      },
+      "response": []
+    },
+    {
+      "name": "Error - Invalid Export Format",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/export?url={{interactsh_url}}&format=invalid",
+          "host": ["{{base_url}}"],
+          "path": ["api", "export"],
+          "query": [
+            {
+              "key": "url",
+              "value": "{{interactsh_url}}"
+            },
+            {
+              "key": "format",
+              "value": "invalid"
+            }
+          ]
+        },
+        "description": "Test error handling - invalid export format"
+      },
+      "response": []
+    },
+    {
+      "name": "Error - Wrong HTTP Method",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}/api/getInteractions",
+          "host": ["{{base_url}}"],
+          "path": ["api", "getInteractions"]
+        },
+        "description": "Test error handling - wrong HTTP method (should be POST)"
+      },
+      "response": []
+    }
+  ]
+}
