@@ -2,20 +2,6 @@
 
 A production-ready REST API wrapper for [Interactsh](https://github.com/projectdiscovery/interactsh) - test for out-of-band interactions with powerful filtering and export capabilities.
 
-```
-┌──────────────┐      REST API       ┌─────────────────────┐      Polling      ┌──────────────┐
-│   Client     │ ◄──────────────────► │  Wrapper Service    │ ◄────────────────► │  Interactsh  │
-│ (curl/app)   │   JSON Requests      │  (Session Manager)  │   Every 5s         │   Server     │
-└──────────────┘                      └─────────────────────┘                    └──────────────┘
-                                               │
-                                               │ Stores & Filters
-                                               ▼
-                                      ┌─────────────────┐
-                                      │  Interactions   │
-                                      │  (HTTP/DNS/etc) │
-                                      └─────────────────┘
-```
-
 ## Features
 
 ### Core Functionality
@@ -52,10 +38,19 @@ interactsh-wrapper/
 
 **Flow:**
 ```
-Request → Middleware (CORS/Logging) → Handler → Session Manager → Interactsh Client
-                                         ↓
-                                     Filters → Export
+┌──────────────┐      REST API        ┌─────────────────────┐      Polling       ┌──────────────┐
+│   Client     │ ◄──────────────────► │  Wrapper Service    │ ◄────────────────► │  Interactsh  │
+│ (curl/app)   │   JSON Requests      │  (Session Manager)  │   Every 5s         │   Server     │
+└──────────────┘                      └─────────────────────┘                    └──────────────┘
+                                               │
+                                               │ Stores & Filters
+                                               ▼
+                                      ┌─────────────────┐
+                                      │  Interactions   │
+                                      │  (HTTP/DNS/etc) │
+                                      └─────────────────┘
 ```
+
 
 ## API Endpoints
 
@@ -99,7 +94,6 @@ curl "http://localhost:8081/api/export?url=YOUR_URL&format=curl"
 - `protocols`: Only HTTP/DNS/SMTP interactions
 - `unique_only`: One interaction per IP
 - `exclude_ips`: Skip internal IPs (supports CIDR)
-- `min_delay`: Minimum seconds since URL creation
 
 ## Quick Start
 
@@ -116,15 +110,6 @@ cd interactsh-wrapper
 docker-compose up --build
 
 # Service available at http://localhost:8081
-```
-
-**What happens:**
-```
-Step 1: Pull Go 1.23 image
-Step 2: Download dependencies
-Step 3: Build binary
-Step 4: Package in Alpine Linux
-Step 5: Start service on port 8081
 ```
 
 ### Option 2: Local Development
@@ -185,8 +170,6 @@ A complete Postman collection is included in `configs/Interactsh_Wrapper.postman
 2. Click "Import" → Select `configs/Interactsh_Wrapper.postman_collection.json`
 3. Update base URL if needed (default: `http://localhost:8081`)
 4. Run requests sequentially to see automatic variable population
-
-See [Postman Collection Guide](./POSTMAN_GUIDE.md) for detailed documentation.
 
 ## Usage Examples
 
@@ -305,14 +288,6 @@ curl http://localhost:8081/health
 # {"status":"healthy","active_sessions":3,"timestamp":"2026-01-11T..."}
 ```
 
-### Logs
-```
-[2026-01-11 10:30:00] Starting Interactsh Wrapper Service on port 8081
-[2026-01-11 10:30:05] [POST] /api/getURL 127.0.0.1:54321
-[2026-01-11 10:30:05] Request completed in 125ms
-[2026-01-11 10:30:15] Session abc123: Received HTTP interaction from 1.2.3.4
-```
-
 ## Troubleshooting
 
 | Issue | Solution |
@@ -384,20 +359,6 @@ Security Testing          │  Bug Bounty              │  Monitoring
 ```
 </details>
 
-## Contributing
-
-Contributions welcome! Areas of interest:
-- Additional export formats (PCAP, XML)
-- Advanced filtering options
-- Webhook notifications
-- Prometheus metrics
-
 ## License
 
 Built on [Interactsh](https://github.com/projectdiscovery/interactsh) (MIT License)
-
-## Links
-
-- [Interactsh Documentation](https://docs.projectdiscovery.io/tools/interactsh/overview)
-- [Advanced Features Guide](./ADVANCED_FEATURES.md)
-- [Postman Collection Guide](./POSTMAN_GUIDE.md
